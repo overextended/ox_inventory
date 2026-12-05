@@ -30,7 +30,8 @@ Citizen.CreateThreadNow(function()
     local clearStashes = GetConvar('inventory:clearstashes', '6 MONTH')
 
     if clearStashes ~= '' then
-        pcall(MySQL.query.await, ('DELETE FROM ox_inventory WHERE lastupdated < (NOW() - INTERVAL %s)'):format(clearStashes))
+        pcall(MySQL.query.await,
+            ('DELETE FROM ox_inventory WHERE lastupdated < (NOW() - INTERVAL %s)'):format(clearStashes))
     end
 end)
 
@@ -39,41 +40,42 @@ local db = {}
 ---@param schema { [string]: { table: string, col: string }}
 function db.setup(schema)
     for k, v in pairs(Query) do
-        Query[k] = v:gsub('{user_table}', schema.user.table):gsub('{user_column}', schema.user.col):gsub('{vehicle_table}',
+        Query[k] = v:gsub('{user_table}', schema.user.table):gsub('{user_column}', schema.user.col):gsub(
+            '{vehicle_table}',
             schema.vehicle.table):gsub('{vehicle_column}', schema.vehicle.col)
     end
 
-    Wait(0)
+    CreateThread(function()
+        local result = MySQL.query.await(('SHOW COLUMNS FROM `%s`'):format(schema.vehicle.table))
 
-    local result = MySQL.query.await(('SHOW COLUMNS FROM `%s`'):format(schema.vehicle.table))
+        if result then
+            local glovebox, trunk
 
-    if result then
-        local glovebox, trunk
+            for i = 1, #result do
+                local column = result[i]
 
-        for i = 1, #result do
-            local column = result[i]
+                if column.Field == 'glovebox' then
+                    glovebox = true
+                elseif column.Field == 'trunk' then
+                    trunk = true
+                end
+            end
 
-            if column.Field == 'glovebox' then
-                glovebox = true
-            elseif column.Field == 'trunk' then
-                trunk = true
+            if not glovebox then
+                MySQL.query(('ALTER TABLE `%s` ADD COLUMN `glovebox` LONGTEXT NULL'):format(schema.vehicle.table))
+            end
+
+            if not trunk then
+                MySQL.query(('ALTER TABLE `%s` ADD COLUMN `trunk` LONGTEXT NULL'):format(schema.vehicle.table))
             end
         end
 
-        if not glovebox then
-            MySQL.query(('ALTER TABLE `%s` ADD COLUMN `glovebox` LONGTEXT NULL'):format(schema.vehicle.table))
+        local success = pcall(MySQL.scalar.await, ('SELECT inventory FROM `%s`'):format(schema.user.table))
+
+        if not success then
+            MySQL.query(('ALTER TABLE `%s` ADD COLUMN `inventory` LONGTEXT NULL'):format(schema.user.table))
         end
-
-        if not trunk then
-            MySQL.query(('ALTER TABLE `%s` ADD COLUMN `trunk` LONGTEXT NULL'):format(schema.vehicle.table))
-        end
-    end
-
-    local success = pcall(MySQL.scalar.await, ('SELECT inventory FROM `%s`'):format(schema.user.table))
-
-    if not success then
-        MySQL.query(('ALTER TABLE `%s` ADD COLUMN `inventory` LONGTEXT NULL'):format(schema.user.table))
-    end
+    end)
 end
 
 function db.loadPlayer(identifier)
