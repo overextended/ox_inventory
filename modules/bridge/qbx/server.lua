@@ -71,9 +71,9 @@ function server.syncInventory(inv)
     player.Functions.SetPlayerData('items', inv.items)
 
     for account, amount in pairs(accounts) do
-        account = account == 'money' and 'cash' or account
-        if player.Functions.GetMoney(account) ~= amount then
-            player.Functions.SetMoney(account, amount, ('Sync %s with inventory'):format(account))
+        local accountType = account == 'money' and 'cash' or account
+        if player.Functions.GetMoney(accountType) ~= amount then
+            player.Functions.SetMoney(accountType, amount, ('Sync %s with inventory'):format(accountType))
         end
     end
 end

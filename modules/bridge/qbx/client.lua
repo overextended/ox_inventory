@@ -19,12 +19,13 @@ end)
 ---@diagnostic disable-next-line: duplicate-set-field
 function client.setPlayerStatus(values)
     for name, value in pairs(values) do
+        local newValue = value
         -- compatibility for ESX style values
         if value > 100 or value < -100 then
-            value = value * 0.0001
+            newValue = value * 0.0001
         end
 
         local currentValue = client.player:get(name) or 0
-        client.player:setr(name, lib.math.clamp(currentValue + value, 0, 100))
+        client.player:setr(name, lib.math.clamp(currentValue + newValue, 0, 100))
     end
 end
