@@ -2802,7 +2802,6 @@ local function registerStash(name, label, slots, maxWeight, owner, groups, coord
 		for _, stash in pairs(Inventories) do
 			if stash.type == 'stash' and stash.dbId == name then
 				stash.label = label or stash.label
-				stash.owner = (owner and owner ~= true) and stash.owner or owner
 				stash.slots = slots or stash.slots
 				stash.maxWeight = maxWeight or stash.maxWeight
 				stash.groups = groups or stash.groups
